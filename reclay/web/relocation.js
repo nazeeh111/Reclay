@@ -6,7 +6,8 @@ let samples = [],
   model = null,
   result = null,
   documentInfo = null,
-  revision = 0;
+  revision = 0,
+  pendingFile = 0;
 const encoder = new TextEncoder();
 function tell(message, error = false) {
   $("status").textContent = message;
@@ -70,6 +71,7 @@ function invalidateDocument() {
   invalidatePreview();
   documentInfo = null;
   $("payload").disabled = true;
+  $("encoding").disabled = true;
   $("restore-payload").disabled = true;
   $("preview").disabled = true;
   $("terminator").disabled = true;
@@ -192,6 +194,7 @@ async function inspect() {
     : doc.payloadHex || hex(working.bytes.subarray(request.start, request.end));
   $("terminator").checked = false;
   $("payload").disabled = false;
+  $("encoding").disabled = false;
   $("restore-payload").disabled = false;
   $("preview").disabled = false;
   renderGraph(doc);
@@ -249,19 +252,30 @@ function renderModels(answer) {
   });
   if (models.length === 1 && !answer.truncated) selectModel(models[0]);
 }
-function payload() {
+function payload(mode = $("encoding").value) {
   if (!documentInfo) throw Error("Inspect the current file before editing.");
-  let out =
-    $("encoding").value === "hex"
-      ? unhex($("payload").value)
-      : encoder.encode($("payload").value);
-  if ($("encoding").value === "text" && $("terminator").checked) {
-    const padded = new Uint8Array(out.length + 1);
-    padded.set(out);
-    out = padded;
-  }
+  const value = $("payload").value;
+  if (mode === "hex") return unhex(value);
+  if (/[\uD800-\uDFFF]/u.test(value))
+    throw Error("Complete the Unicode character before converting this text.");
+  const zero = $("terminator").checked;
+  if (value.length + Number(zero) > MAX) throw Error("Replacement exceeds 1 MiB.");
+  const out = encoder.encode(zero ? value + "\0" : value);
   if (out.length > MAX) throw Error("Replacement exceeds 1 MiB.");
   return out;
+}
+function asText(bytes) {
+  const zero = bytes.at(-1) === 0;
+  const body = zero ? bytes.subarray(0, -1) : bytes;
+  // HTML textarea values normalize CR/CRLF, even without a user edit.
+  if (body.includes(13) || body.includes(0))
+    throw Error("Carriage returns or embedded zero bytes need hexadecimal editing.");
+  try {
+    const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+    return { value: decoder.decode(body), zero };
+  } catch {
+    throw Error("These bytes are not valid UTF-8. Keep hexadecimal editing.");
+  }
 }
 function updatePayloadSize() {
   try {
@@ -289,8 +303,23 @@ function safe(task) {
       .then(task)
       .catch((e) => tell(e.message, true));
 }
-$("observations").onchange = safe(async () => {
-  const files = Array.from($("observations").files);
+function importFiles(id, apply) {
+  const input = $(id);
+  input.onchange = safe(async () => {
+    const files = Array.from(input.files);
+    input.value = "";
+    if (!files.length) return;
+    const request = ++pendingFile;
+    const rev = revision;
+    const current = () => request === pendingFile && rev === revision;
+    try {
+      await apply(files, current);
+    } catch (error) {
+      if (current()) throw error;
+    }
+  });
+}
+importFiles("observations", async (files, current) => {
   if (samples.length + files.length > 8) throw Error("At most 8 observations.");
   const incoming = [];
   for (const f of files)
@@ -305,22 +334,16 @@ $("observations").onchange = safe(async () => {
     4 * MAX
   )
     throw Error("Corpus exceeds 4 MiB.");
+  if (!current()) return;
   invalidateModel();
   samples.push(...incoming);
   renderSamples();
-  $("observations").value = "";
   tell("Mark the same changing span in every observation.");
 });
-$("working").onchange = safe(async () => {
-  const f = $("working").files[0];
-  if (!f) return;
-  setWorking({
-    name: f.name,
-    bytes: await fileBytes(f),
-    start: 0,
-    end: f.size,
-  });
-  $("working").value = "";
+importFiles("working", async ([file], current) => {
+  const bytes = await fileBytes(file);
+  if (!current()) return;
+  setWorking({ name: file.name, bytes, start: 0, end: bytes.length });
   tell("Mark the working span and inspect it.");
 });
 $("example").onclick = safe(async () => {
@@ -387,36 +410,19 @@ $("terminator").onchange = () => {
   updatePayloadSize();
 };
 $("encoding").onchange = () => {
+  const text = $("encoding").value === "text";
+  const previous = text ? "hex" : "text";
   try {
-    const bytes =
-      $("encoding").value === "text"
-        ? unhex($("payload").value)
-        : (() => {
-            let out = encoder.encode($("payload").value);
-            if ($("terminator").checked) {
-              const b = new Uint8Array(out.length + 1);
-              b.set(out);
-              out = b;
-            }
-            return out;
-          })();
-    if ($("encoding").value === "text") {
-      const nul = bytes.length > 0 && bytes[bytes.length - 1] === 0;
-      $("payload").value = new TextDecoder("utf-8", { fatal: true }).decode(
-        nul ? bytes.subarray(0, -1) : bytes,
-      );
-      $("terminator").checked = nul;
-      $("terminator").disabled = false;
-    } else {
-      $("payload").value = hex(bytes);
-      $("terminator").disabled = true;
-      $("terminator").checked = false;
-    }
-    invalidatePreview();
+    const bytes = payload(previous);
+    const { value, zero } = text ? asText(bytes) : { value: hex(bytes), zero: false };
+    $("payload").value = value;
+    $("terminator").checked = zero;
+    $("terminator").disabled = !text;
     updatePayloadSize();
+    tell("View changed. All " + bytes.length + " replacement bytes are unchanged.");
   } catch (e) {
-    $("encoding").value = "hex";
-    tell("This span is not valid UTF-8. Keep hexadecimal editing.", true);
+    $("encoding").value = previous;
+    tell(e.message, true);
   }
 };
 $("preview").onclick = safe(async () => {
@@ -478,18 +484,16 @@ $("export").onclick = safe(async () => {
     "Standalone editor downloaded. Run its --help for bounded inspect and rebuild commands.",
   );
 });
-$("model-upload").onchange = safe(async () => {
-  const f = $("model-upload").files[0];
-  if (!f) return;
-  const rev = revision;
-  const obj = JSON.parse(new TextDecoder().decode(await fileBytes(f, 3 * MAX)));
+importFiles("model-upload", async ([file], current) => {
+  const bytes = await fileBytes(file, 3 * MAX);
+  if (!current()) return;
+  const obj = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
   // Validate before replacing the current workspace. Export validates numeric
   // model data without executing code or depending on the current working file.
   await api("/api/relocation/export", { model: obj });
-  if (rev !== revision) return;
+  if (!current()) return;
   invalidateModel();
   renderModels({ models: [obj], status: "imported" });
-  $("model-upload").value = "";
   tell(
     "Imported model is checked by the server before inspecting, rebuilding or exporting.",
   );

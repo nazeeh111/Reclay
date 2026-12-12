@@ -902,10 +902,8 @@ function mode(next) {
     const trailingZero =
       next === "text" && raw.length > 0 && raw[raw.length - 1] === 0;
     if (trailingZero) textBytes = raw.subarray(0, raw.length - 1);
-    if (next === "text" && textBytes.includes(0))
-      throw Error(
-        "This payload contains interior 00 bytes. Keep Hex mode to preserve them exactly.",
-      );
+    if (next === "text" && (textBytes.includes(0) || textBytes.includes(13)))
+      throw Error("Keep Hex mode to preserve embedded zero bytes and carriage returns.");
     const value =
       next === "hex" ? prettyHex(hex(raw)) : decoder.decode(textBytes);
     if (next === "text" && hex(encoder.encode(value)) !== hex(textBytes))

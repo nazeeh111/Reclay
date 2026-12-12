@@ -127,7 +127,7 @@
           </p>
           <div class="draft">
             <label for="encoding">Replacement bytes</label
-            ><select id="encoding">
+            ><select id="encoding" aria-describedby="byte-help" disabled>
               <option value="hex">Hexadecimal</option>
               <option value="text">UTF-8 text</option>
             </select>
@@ -136,6 +136,7 @@
             id="payload"
             spellcheck="false"
             aria-label="Replacement payload"
+            aria-describedby="byte-help payload-size"
             placeholder="Inspect a marked span first"
             disabled
           ></textarea
@@ -145,7 +146,10 @@
           >
           <p id="payload-size" class="small quiet"></p>
           <button id="restore-payload" class="plain" disabled>Restore current span</button>
-          <p class="small quiet">Recover the bytes from your working file at any time. Preview checks the full file size and pointer rewrites.</p>
+          <p id="byte-help" class="small quiet">
+            Switching views preserves the bytes. Use hex for CR, CRLF or embedded
+            zero bytes. Restore returns to the original span.
+          </p>
           <button id="preview" class="primary wide" disabled>
             Preview the rebuilt file →
           </button>

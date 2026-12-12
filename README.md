@@ -54,6 +54,12 @@ python3 relocation-editor.py rebuild fresh.bin replacement.bin edited-again.bin 
 
 `observations.json` is a list of `{ "file": "sample.bin", "start": 146, "end": 167 }` records. Paths resolve beside that JSON. Mark a span including its intended terminator and excluding alignment padding. Ambiguous schemas require `--model ID`; existing outputs are never overwritten. Spans above are specific to the included experiment, not TIFF knowledge built into the learner.
 
+## Switch views without editing the file
+
+In this checkout, inspect a span and try `ef bb bf 41 42 00` in the replacement field. Switch to UTF-8 and back. The six bytes include a byte order mark and a terminal zero. Both survive the round trip. A view change leaves a valid preview available. An actual edit requires a new preview.
+
+Try `41 0d 0a 42`. Both studios keep this in hex because [an HTML text area normalizes line endings](https://html.spec.whatwg.org/multipage/form-elements.html#the-textarea-element). Invalid UTF-8 and interior zero bytes stay in hex too. In the pointer studio, **Restore current span** recovers the original bytes. When a file read is pending, editing the draft takes priority over the delayed result.
+
 ## Run locally
 
 Python 3.10 or later, no runtime dependencies:

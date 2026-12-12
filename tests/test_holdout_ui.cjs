@@ -121,3 +121,14 @@ test('cancelled import preserves completed bytes and cannot unlock a newer opera
   assert.equal(h.run('state.result'),original);
   assert.equal(h.run('state.busy'),true);
 });
+
+test('tagged editor leaves carriage returns in exact hex mode', () => {
+  const h = harness();
+  h.run(`state.model = { id: 'model' };
+    state.target = { id: 'target' };
+    state.selected = { path: ['test'], payloadHex: '410d0a42' };
+    mode('text');`);
+  assert.equal(h.run('draftFor(state.selected).mode'), 'hex');
+  assert.equal(h.run('hex(draftBytes(draftFor(state.selected)))'), '410d0a42');
+  assert.match(h.el('status').textContent, /carriage returns/);
+});
