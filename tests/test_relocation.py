@@ -165,6 +165,10 @@ class RelocationTests(unittest.TestCase):
             model = learned["models"][0]
             self.assertTrue(any(f["region"] == "suffix" for f in model["fields"]))
             data = synthetic(35, True, endian)
+            empty = synthetic(0, True, endian)
+            self.assertEqual(inspect_relocation(empty, model, 16, 16)["minimumLength"], 0)
+            grown, _ = resize_relocation(empty, model, 16, 16, b"x" * 35)
+            self.assertEqual(grown, data)
             for n in (0, 1, 14, 70, 80002):
                 result, receipt = resize_relocation(data, model, 16, 51, b"x" * n)
                 self.assertEqual(result, synthetic(n, True, endian))

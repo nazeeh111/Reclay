@@ -56,9 +56,9 @@ python3 relocation-editor.py rebuild fresh.bin replacement.bin edited-again.bin 
 
 ## Switch views without editing the file
 
-In this checkout, inspect a span and try `ef bb bf 41 42 00` in the replacement field. Switch to UTF-8 and back. The six bytes include a byte order mark and a terminal zero. Both survive the round trip. A view change leaves a valid preview available. An actual edit requires a new preview.
+In this checkout, inspect a span and try `ef bb bf 41 42 00` in the replacement field. Switch to UTF-8 and back. The six bytes include a byte order mark and a terminal zero. Both survive the round trip. Rechecking the same model, working bytes and span preserves the draft, selected view, terminal zero and any verified download pair. Changing the span, model or bytes requires a fresh preview. Equal start and end positions work only when the model admits an empty span.
 
-Try `41 0d 0a 42`. Both studios keep this in hex because [an HTML text area normalizes line endings](https://html.spec.whatwg.org/multipage/form-elements.html#the-textarea-element). Invalid UTF-8 and interior zero bytes stay in hex too. In the pointer studio, **Restore current span** recovers the original bytes. When a file read is pending, editing the draft takes priority over the delayed result.
+Try `41 0d 0a 42`. Both studios keep this in hex because [an HTML text area normalizes line endings](https://html.spec.whatwg.org/multipage/form-elements.html#the-textarea-element). Invalid UTF-8 and interior zero bytes stay in hex too. In the pointer studio, **Restore current span** recovers the original bytes. When a file read is pending, editing the draft takes priority over the delayed result. In the tagged editor the 1 MiB payload limit includes the final zero. Selecting a read-only parent shows its current rebuilt bytes, while other editable leaves keep their drafts.
 
 ### Reopen a checked rewrite
 

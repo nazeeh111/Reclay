@@ -32,6 +32,12 @@ async function check(browser, width) {
   await el('encoding').selectOption('text');
   assert.equal(await el('payload').inputValue(), 'Afterlife short');
   assert.equal(await el('terminator').isChecked(), true);
+  await el('inspect').press('Enter');
+  await page.getByText(/Same model, file and span checked/).waitFor();
+  assert.equal(await el('encoding').inputValue(), 'text');
+  assert.equal(await el('terminator').isChecked(), true);
+  assert.equal(await el('payload').inputValue(), 'Afterlife short');
+  assert.equal(await el('download').isEnabled(), true);
   await el('encoding').selectOption('hex');
   assert.equal(await el('payload').inputValue(), expected);
   assert.equal(await el('receipt').isEnabled(), true);
@@ -61,6 +67,9 @@ async function check(browser, width) {
     assert.equal(replay.sha256, record.sha256);
   }
   await el('payload').fill('410d0a4200');
+  await el('inspect').press('Enter');
+  await page.getByText(/Same model, file and span checked/).waitFor();
+  assert.equal(await el('payload').inputValue(), '410d0a4200');
   await el('encoding').selectOption('text');
   assert.equal(await el('encoding').inputValue(), 'hex');
   assert.equal(await el('payload').inputValue(), '410d0a4200');

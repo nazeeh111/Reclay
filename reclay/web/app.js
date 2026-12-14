@@ -791,6 +791,13 @@ function selectNode(node) {
 }
 function draftFor(node) {
   const ws = workspace();
+  // Container bytes are derived from the displayed parse. An editable
+  // sibling can change them without changing the parent path.
+  if (node.children) {
+    if (ws.container?.node !== node)
+      ws.container = { node, mode: "hex", value: prettyHex(node.payloadHex) };
+    return ws.container;
+  }
   const key = pathKey(node.path);
   if (!ws.drafts.has(key))
     ws.drafts.set(key, { mode: "hex", value: prettyHex(node.payloadHex) });
@@ -798,7 +805,10 @@ function draftFor(node) {
 }
 function draftBytes(draft) {
   if (draft.mode === "hex") return unhex(draft.value);
+  const limit = LIMIT - (draft.trailingZero ? 1 : 0);
+  if (draft.value.length > limit) throw Error("The payload exceeds 1 MiB.");
   const body = textBytes(draft.value);
+  if (body.length > limit) throw Error("The payload exceeds 1 MiB.");
   if (!draft.trailingZero) return body;
   const result = new Uint8Array(body.length + 1);
   result.set(body);
@@ -875,14 +885,15 @@ function refreshDraft() {
     const raw = draftBytes(draft);
     $("payload-size").textContent = size(raw.length);
     $("draft-status").textContent =
-      (hex(raw) === state.selected.payloadHex.toLowerCase()
+      (raw.length === state.selected.payloadLength &&
+       hex(raw) === state.selected.payloadHex.toLowerCase()
         ? "Payload matches the displayed file."
         : "Unbuilt draft. Build the file to see repaired structure.") +
       (!state.model.prefix.growthSafe
         ? " This candidate permits size-preserving edits only."
         : "");
   } catch (error) {
-    $("payload-size").textContent = "invalid hex";
+    $("payload-size").textContent = "invalid " + draft.mode;
     $("draft-status").textContent = error.message;
   }
 }
@@ -906,8 +917,11 @@ function mode(next) {
       throw Error("Keep Hex mode to preserve embedded zero bytes and carriage returns.");
     const value =
       next === "hex" ? prettyHex(hex(raw)) : decoder.decode(textBytes);
-    if (next === "text" && hex(encoder.encode(value)) !== hex(textBytes))
-      throw Error("Text conversion would change these bytes. Keep Hex mode.");
+    if (next === "text") {
+      const encoded = encoder.encode(value);
+      if (encoded.length !== textBytes.length || !encoded.every((b, i) => b === textBytes[i]))
+        throw Error("Text conversion would change these bytes. Keep Hex mode.");
+    }
     draft.mode = next;
     draft.value = value;
     draft.trailingZero = trailingZero;

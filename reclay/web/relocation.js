@@ -6,6 +6,7 @@ let samples = [],
   model = null,
   result = null,
   documentInfo = null,
+  edited = false,
   revision = 0,
   pendingFile = 0;
 const encoder = new TextEncoder();
@@ -68,7 +69,13 @@ function invalidatePreview() {
   $("download").disabled = true;
   $("receipt").disabled = true;
 }
+function allowReplacement() {
+  if (!edited || window.confirm("Replace the current draft and its preview?")) return true;
+  tell("The current draft and preview were kept.");
+  return false;
+}
 function invalidateDocument() {
+  edited = false;
   invalidatePreview();
   documentInfo = null;
   $("payload").disabled = true;
@@ -99,10 +106,12 @@ function coordinates() {
     !Number.isInteger(start) ||
     !Number.isInteger(end) ||
     start < 0 ||
-    end <= start ||
+    $("start").value === "" ||
+    $("end").value === "" ||
+    end < start ||
     end > working.bytes.length
   )
-    throw Error("Mark a nonempty span inside the working file.");
+    throw Error("Mark a valid span inside the working file.");
   return { start, end };
 }
 function body() {
@@ -176,13 +185,24 @@ function renderGraph(doc) {
   });
 }
 async function inspect() {
-  invalidateDocument();
-  const rev = revision;
+  // Only a changed model, span or working file retires this document.
+  // Refreshing its evidence must not replace a draft with the example.
   const request = body();
+  const rev = ++revision;
+  const refresh = documentInfo !== null;
   tell("Checking the file envelope and every learned field…");
   const doc = await api("/api/relocation/inspect", request);
   if (rev !== revision) return;
   documentInfo = doc;
+  renderGraph(doc);
+  $("guard").textContent =
+    "Guard matched. " +
+    (doc.fields || []).length +
+    " observed relationships. All other envelope bytes are preserved. Unobserved dependencies remain possible.";
+  if (refresh) {
+    tell("Same model, file and span checked. Your current draft is unchanged.");
+    return;
+  }
   $("encoding").value = "hex";
   const exampleReplacement =
     working.exampleReplacement &&
@@ -198,11 +218,7 @@ async function inspect() {
   $("encoding").disabled = false;
   $("restore-payload").disabled = false;
   $("preview").disabled = false;
-  renderGraph(doc);
-  $("guard").textContent =
-    "Guard matched. " +
-    (doc.fields || []).length +
-    " observed relationships; all other envelope bytes preserved. This does not prove unobserved dependencies.";
+  $("terminator").disabled = true;
   updatePayloadSize();
   tell(
     exampleReplacement
@@ -211,7 +227,7 @@ async function inspect() {
   );
 }
 function selectModel(m) {
-  invalidateDocument();
+  if (model?.id !== m.id) invalidateDocument();
   model = m;
   $("save-model").disabled = false;
   $("export").disabled = false;
@@ -236,7 +252,7 @@ function renderModels(answer) {
   models.forEach((m, i) => {
     const b = node("button", undefined, "candidate");
     b.dataset.model = m.id;
-    b.setAttribute("aria-pressed", "false");
+    b.setAttribute("aria-pressed", String(m.id === model?.id));
     b.append(
       node("strong", "Interpretation " + (i + 1)),
       node(
@@ -248,7 +264,9 @@ function renderModels(answer) {
           m.alignment,
       ),
     );
-    b.onclick = () => selectModel(m);
+    b.onclick = () => {
+      if (model?.id === m.id || allowReplacement()) selectModel(m);
+    };
     $("models").append(b);
   });
   if (models.length === 1 && !answer.truncated) selectModel(models[0]);
@@ -335,7 +353,7 @@ importFiles("observations", async (files, current) => {
     4 * MAX
   )
     throw Error("Corpus exceeds 4 MiB.");
-  if (!current()) return;
+  if (!current() || !allowReplacement()) return;
   invalidateModel();
   samples.push(...incoming);
   renderSamples();
@@ -344,14 +362,29 @@ importFiles("observations", async (files, current) => {
 importFiles("working", async ([file], current) => {
   const bytes = await fileBytes(file);
   if (!current()) return;
+  if (working && working.bytes.length === bytes.length &&
+      bytes.every((value, i) => value === working.bytes[i])) {
+    working.name = file.name;
+    $("working-name").textContent = file.name;
+    tell("Same working bytes. Span and draft are unchanged.");
+    return;
+  }
+  if (!allowReplacement()) return;
   setWorking({ name: file.name, bytes, start: 0, end: bytes.length });
   tell("Mark the working span and inspect it.");
 });
 $("example").onclick = safe(async () => {
-  invalidateModel();
+  const ticket = ++pendingFile;
   const rev = revision;
-  const answer = await api("/api/relocation-examples");
-  if (rev !== revision) return;
+  let answer;
+  try {
+    answer = await api("/api/relocation-examples");
+  } catch (error) {
+    if (ticket === pendingFile && rev === revision) throw error;
+    return;
+  }
+  if (ticket !== pendingFile || rev !== revision || !allowReplacement()) return;
+  invalidateModel();
   samples = answer.samples.map((s) => ({ ...s, bytes: from64(s.data) }));
   renderSamples();
   setWorking({
@@ -365,8 +398,7 @@ $("example").onclick = safe(async () => {
   );
 });
 $("infer").onclick = safe(async () => {
-  invalidateModel();
-  const rev = revision;
+  const rev = ++revision;
   $("infer").disabled = true;
   try {
     tell("Searching integer interpretations, alignment and envelope coverage…");
@@ -378,6 +410,10 @@ $("infer").onclick = safe(async () => {
       })),
     });
     if (rev !== revision) return;
+    if (!answer.models?.some((candidate) => candidate.id === model?.id)) {
+      if (!allowReplacement()) return;
+      invalidateModel();
+    }
     renderModels(answer);
     if (!(answer.models || []).length)
       tell("No supported model explains every changing envelope byte.", true);
@@ -394,6 +430,7 @@ $("restore-payload").onclick = () => {
   if (!documentInfo) return;
   const { start, end } = coordinates();
   invalidatePreview();
+  edited = false;
   $("encoding").value = "hex";
   $("payload").value = hex(working.bytes.subarray(start, end));
   $("terminator").checked = false;
@@ -404,10 +441,12 @@ $("restore-payload").onclick = () => {
 ["start", "end"].forEach((id) => ($(id).oninput = invalidateDocument));
 $("payload").oninput = () => {
   invalidatePreview();
+  edited = true;
   updatePayloadSize();
 };
 $("terminator").onchange = () => {
   invalidatePreview();
+  edited = true;
   updatePayloadSize();
 };
 $("encoding").onchange = () => {
@@ -428,8 +467,7 @@ $("encoding").onchange = () => {
 };
 $("preview").onclick = safe(async () => {
   const replacement = bytesTo64(payload());
-  invalidatePreview();
-  const rev = revision;
+  const rev = ++revision;
   const request = { ...body(), replacement };
   tell("Rebuilding a separate file and checking the result…");
   const answer = await api("/api/relocation/resize", request);
@@ -500,7 +538,9 @@ importFiles("model-upload", async ([file], current) => {
   // model data without executing code or depending on the current working file.
   await api("/api/relocation/export", { model: obj });
   if (!current()) return;
-  invalidateModel();
+  // Validation bound the ID to this model. selectModel invalidates only
+  // when that identity actually changes.
+  if (obj.id !== model?.id && !allowReplacement()) return;
   renderModels({ models: [obj], status: "imported" });
   tell(
     "Imported model is checked by the server before inspecting, rebuilding or exporting.",
@@ -508,6 +548,9 @@ importFiles("model-upload", async ([file], current) => {
 });
 
 document.addEventListener("reclay-runtime-reset", (event) => {
-  invalidatePreview();
+  // Discard pending replies. A completed preview is independent of the
+  // worker that was interrupted and remains bound to unchanged inputs.
+  revision++;
+  pendingFile++;
   tell(event.detail, true);
 });
