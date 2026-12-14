@@ -10,8 +10,8 @@
     },
     {
       "path": "relocation.html",
-      "bytes": 8184,
-      "sha256": "b2c26e1b743676d398acaf76b37efabb1a3391a9be477dc0eeb014db10b7ceab"
+      "bytes": 8713,
+      "sha256": "89e7a24878467738b0493192f6fb2d3ff291cd58b0c809e70b3c30d318bc01c7"
     },
     {
       "path": "style.css",
@@ -20,18 +20,18 @@
     },
     {
       "path": "relocation.css",
-      "bytes": 7265,
-      "sha256": "81b2d54a3b18de439f8ff5dc18c8f3751d15cbabfbd75d1cb1adb769bc823b7e"
+      "bytes": 8048,
+      "sha256": "54bd4022a7f4e40701dfbc4c57dce464cc0d17c8bb7d7000c48291be0dba0904"
     },
     {
       "path": "app.js",
-      "bytes": 40063,
-      "sha256": "05f66a30a0c2925507586bd64fb269c1e6dde5be9558e591fb5d04c69ffb5de0"
+      "bytes": 40729,
+      "sha256": "e90402280eb81513471ef2abd7d7c1510c1a4671e1092800bf7a81ee7ecf904c"
     },
     {
       "path": "relocation.js",
-      "bytes": 15941,
-      "sha256": "2bf0813b15e9bf53a0e1f79954096f8a425d5353467398d6c6fc757cd94d1dfb"
+      "bytes": 18595,
+      "sha256": "d5427457645a299b7a66db03c67e5204bf8725312edaa739fca9d1e2c33ebdc9"
     },
     {
       "path": "browser-transport.js",
@@ -40,8 +40,8 @@
     },
     {
       "path": "browser-worker.mjs",
-      "bytes": 7643,
-      "sha256": "4fee269024e0968ecf3c77522c7e86862294ded479dfeab0490da541c30abf08"
+      "bytes": 7656,
+      "sha256": "a008056d8585d29cfcf1982818fa23c4130a941f422dbd728f83309a608c5bfa"
     },
     {
       "path": "python/__init__.py",
@@ -55,13 +55,18 @@
     },
     {
       "path": "python/standalone.py",
-      "bytes": 3466,
-      "sha256": "16f59418bc73118310a2072bc4f008ef39700b170bb82837cd49ade2b63ab051"
+      "bytes": 3548,
+      "sha256": "06725a87f05ee2aacfe9d10dd53aa32cd0ff8917034dd02b61b01cf627a41cdb"
+    },
+    {
+      "path": "python/output.py",
+      "bytes": 1409,
+      "sha256": "e824f8096e7d9c3f854fdfd0f5e8c9e18f814448e38795abb5e21e82f0ea3023"
     },
     {
       "path": "python/relocation.py",
-      "bytes": 23550,
-      "sha256": "b87cb888deb067bbc1e9ba195915fd9f5e52b8f746e0d8a1cbfc341e051b2660"
+      "bytes": 25856,
+      "sha256": "b3f10c6b2f581d2cef39a9b1516318723ada4683d5d9a6abbeef67d91caddab3"
     },
     {
       "path": "python/browser_dispatch.py",

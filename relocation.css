@@ -4,7 +4,7 @@
   --ink: #242d29;
   --green: #365e4d;
   --line: #c9cbbf;
-  --muted: #687368;
+  --muted: #4d5d53;
   --white: #f8f6ef;
 }
 * {
@@ -170,7 +170,7 @@ select:focus-visible,
 textarea:focus-visible,
 a:focus-visible,
 summary:focus-visible {
-  outline: 3px solid #b7812c;
+  outline: 3px solid #855725;
   outline-offset: 3px;
 }
 .primary {
@@ -226,7 +226,7 @@ summary:focus-visible {
 }
 .spans label {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
   flex: 1;
   min-width: 0;
@@ -241,6 +241,8 @@ summary:focus-visible {
 .remove {
   float: right;
   padding: 0 5px;
+  min-height: 30px;
+  min-width: 30px;
   background: none;
   color: #685148;
 }
@@ -282,7 +284,7 @@ summary:focus-visible {
   border-bottom: 0;
 }
 .edge .arrow {
-  color: #b0782a;
+  color: #80521f;
   margin: 0 8px;
 }
 .edge strong {
@@ -439,9 +441,27 @@ footer {
     gap: 10px;
   }
   h1 {
-    font-size: 61px;
+    font-size: clamp(36px, 13.5vw, 61px);
   }
   .badge {
     max-width: 120px;
   }
+}
+
+
+/* Keep addresses and actions legible when the workspace stacks. */
+#terminator { width: 24px; height: 24px; flex: none; accent-color: var(--green); }
+.upload input::file-selector-button { min-height: 30px; }
+#restore-payload, summary { min-height: 32px; }
+#rewrite-title { scroll-margin-top: 22px; }
+#rewrite-title:focus-visible { outline: 2px solid var(--green); outline-offset: 4px; }
+#rewrites { font-size: 12px; }
+#receipt { margin-top: 8px; }
+@media (max-width: 650px) {
+  header, .heading, .draft { flex-wrap: wrap; gap: 8px; }
+  .panel { overflow-wrap: anywhere; }
+  .spans label { min-width: 80px; }
+  .spans input, textarea { font-size: 16px; }
+  .spans button { flex-grow: 1; }
+  .badge { max-width: 100%; }
 }
