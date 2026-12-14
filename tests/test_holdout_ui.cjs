@@ -121,3 +121,48 @@ test('cancelled import preserves completed bytes and cannot unlock a newer opera
   assert.equal(h.run('state.result'),original);
   assert.equal(h.run('state.busy'),true);
 });
+
+test('tagged editor leaves carriage returns in exact hex mode', () => {
+  const h = harness();
+  h.run(`state.model = { id: 'model' };
+    state.target = { id: 'target' };
+    state.selected = { path: ['test'], payloadHex: '410d0a42' };
+    mode('text');`);
+  assert.equal(h.run('draftFor(state.selected).mode'), 'hex');
+  assert.equal(h.run('hex(draftBytes(draftFor(state.selected)))'), '410d0a42');
+  assert.match(h.el('status').textContent, /carriage returns/);
+});
+
+test('a rebuilt parent follows the current parse and an editable leaf keeps its draft',()=>{
+  const h=harness();
+  h.run(`state.model={id:'test'};state.target={id:'file'};
+    globalThis.parent={path:[1],children:[],payloadHex:'416200'};
+    globalThis.leaf={path:[1,0],payloadHex:'4100'};
+    draftFor(leaf).value='4200';`);
+  assert.equal(h.run('hex(draftBytes(draftFor(parent)))'),'416200');
+  h.run("parent={...parent,payloadHex:'437574206c6f6e67657200'}");
+  assert.equal(h.run('hex(draftBytes(draftFor(parent)))'),'437574206c6f6e67657200');
+  assert.equal(h.run('draftFor(leaf).value'),'4200');
+});
+
+test('the tagged editor counts encoded bytes and the terminal zero before changing modes',()=>{
+  const h=harness();
+  h.run(`state.model={id:'test',prefix:{growthSafe:true}};state.target={id:'file'};
+    state.selected={path:[1],payloadHex:'414200',tagHex:'494e414d',grammar:{},
+      payloadLength:3,headerLength:8,paddingLength:1};mode('text')`);
+  const input=h.el('payload-editor');
+  for(const value of ['a'.repeat(1048576),'é'.repeat(524288)]){
+    input.value=value;input.handlers.input();
+    h.run("mode('hex')");
+    assert.equal(h.run('draftFor(state.selected).mode'),'text');
+    assert.equal(input.value,value);
+    assert.match(h.el('status').textContent,/1 MiB/);
+  }
+  const atLimit='é'.repeat(524287)+'a';
+  input.value=atLimit;input.handlers.input();
+  h.run("mode('hex')");
+  assert.equal(h.run('draftFor(state.selected).mode'),'hex');
+  h.run("mode('text')");
+  assert.equal(input.value,atLimit);
+  assert.equal(h.run('draftBytes(draftFor(state.selected)).length'),1048576);
+});

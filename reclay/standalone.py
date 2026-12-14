@@ -5,13 +5,18 @@ from pathlib import Path
 from .engine import validate_model
 
 
+def publication_source():
+    """Share the bounded editor output contract with both exported scripts."""
+    return "\n\n" + Path(__file__).with_name("output.py").read_text(encoding="utf-8")
+
+
 def export_standalone(model):
     validate_model(model)
     core = Path(__file__).with_name("engine.py").read_text(encoding="utf-8")
     encoded = json.dumps(
         model, sort_keys=True, separators=(",", ":"), ensure_ascii=True
     )
-    return _LICENSE + core + "\n\nMODEL = json.loads(" + repr(encoded) + ")\n" + _MAIN
+    return _LICENSE + core + publication_source() + "\n\nMODEL = json.loads(" + repr(encoded) + ")\n" + _MAIN
 
 
 _LICENSE = """# MIT License
@@ -67,9 +72,7 @@ def main(argv=None):
             raise ReclayError("input-bound","Edits JSON exceeds 3 MiB")
         edits=json.loads(edit_bytes.decode("utf-8"))
         result=rebuild(document,MODEL,edits)
-        # Exclusive creation prevents accidental overwrite of original/user data.
-        with Path(args.output).open("xb") as target:
-            target.write(result)
+        save(args.output, result)
         print(json.dumps({"output":str(Path(args.output)),"bytes":len(result),"sha256":hashlib.sha256(result).hexdigest()}))
         return 0
     except ReclayError as error:

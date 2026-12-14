@@ -336,6 +336,8 @@ def resize_relocation(data, model, start, end, replacement):
     inspect_relocation(result, model, start, new_end)
     receipt = {
         "kind": "relocation",
+        "receiptVersion": 1,
+        "originalEnd": end,
         "modelId": model["id"],
         "originalBytes": len(data),
         "editedBytes": len(result),
@@ -557,6 +559,38 @@ def infer_relocation(samples, spans):
     }
 
 
+def replay_relocation(data, edited, model, raw_receipt):
+    """Recompute the rewrite from explicit inputs and compare all bytes."""
+    _blob(data)
+    _blob(edited)
+    _blob(raw_receipt)
+
+    def unique(items):
+        obj = {}
+        for key, value in items:
+            if key in obj:
+                _fail("invalid-receipt", "Duplicate receipt field")
+            obj[key] = value
+        return obj
+
+    record = json.loads(raw_receipt.decode("utf-8"), object_pairs_hook=unique)
+    if not isinstance(record, dict) or record.get("kind") != "relocation":
+        _fail("invalid-receipt", "Expected a relocation receipt")
+    _int(record.get("receiptVersion"), 1, 1, "Receipt version")
+    # The CLI also prints the local output name. It is descriptive only.
+    # Never open a path named in the receipt.
+    if "output" in record and not isinstance(record.pop("output"), str):
+        _fail("invalid-receipt", "Expected a text output label")
+    start = _int(record.get("start"), 0, min(len(data), len(edited)), "Span start")
+    old_end = _int(record.get("originalEnd"), start, len(data), "Original span end")
+    new_end = _int(record.get("end"), start, len(edited), "Edited span end")
+    rebuilt, current = resize_relocation(data, model, start, old_end, edited[start:new_end])
+    if rebuilt != edited or _canon(record) != _canon(current):
+        _fail("replay-mismatch", "File bytes or field evidence differ from the fresh rewrite")
+    return {"status": "verified-replay", "modelId": current["modelId"],
+            "originalSha256": current["originalSha256"], "sha256": current["sha256"]}
+
+
 def export_relocation(model):
     validate_relocation(model)
     from pathlib import Path
@@ -568,12 +602,13 @@ def export_relocation(model):
     )
     header = "# MIT License. Copyright (c) 2026 Nazeeh Abdul-Hadi.\n"
     # Include complete license terms from the shipped existing standalone exporter.
-    from .standalone import _LICENSE
+    from .standalone import _LICENSE, publication_source
 
     return (
         _LICENSE
         + header
         + core
+        + publication_source()
         + "\nMODEL=json.loads("
         + repr(_canon(model))
         + ")\n"
@@ -596,18 +631,28 @@ def main(argv=None):
         command.add_argument("--end", type=int, required=True)
     edit.add_argument("payload")
     edit.add_argument("output")
+    replay = commands.add_parser("replay", help="Verify both files against a rewrite receipt")
+    replay.add_argument("file", help="Original working file")
+    replay.add_argument("edited", help="Edited copy")
+    replay.add_argument("receipt", help="Versioned JSON from the preview or rebuild")
     args = parser.parse_args(argv)
     try:
         with Path(args.file).open("rb") as source:
             data = source.read(MAX_FILE + 1)
+        if args.command == "replay":
+            with Path(args.edited).open("rb") as stream:
+                edited = stream.read(MAX_FILE + 1)
+            with Path(args.receipt).open("rb") as stream:
+                raw = stream.read(MAX_FILE + 1)
+            print(json.dumps(replay_relocation(data, edited, MODEL, raw)))
+            return 0
         if args.command == "inspect":
             print(json.dumps(inspect_relocation(data, MODEL, args.start, args.end), indent=2))
             return 0
         with Path(args.payload).open("rb") as payload:
             replacement = payload.read(MAX_FILE + 1)
         result, receipt = resize_relocation(data, MODEL, args.start, args.end, replacement)
-        with Path(args.output).open("xb") as target:
-            target.write(result)
+        save(args.output, result)
         print(json.dumps(receipt))
         return 0
     except RelocationError as error:

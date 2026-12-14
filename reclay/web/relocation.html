@@ -127,7 +127,7 @@
           </p>
           <div class="draft">
             <label for="encoding">Replacement bytes</label
-            ><select id="encoding">
+            ><select id="encoding" aria-describedby="byte-help" disabled>
               <option value="hex">Hexadecimal</option>
               <option value="text">UTF-8 text</option>
             </select>
@@ -136,6 +136,7 @@
             id="payload"
             spellcheck="false"
             aria-label="Replacement payload"
+            aria-describedby="byte-help payload-size"
             placeholder="Inspect a marked span first"
             disabled
           ></textarea
@@ -145,22 +146,30 @@
           >
           <p id="payload-size" class="small quiet"></p>
           <button id="restore-payload" class="plain" disabled>Restore current span</button>
-          <p class="small quiet">Recover the bytes from your working file at any time. Preview checks the full file size and pointer rewrites.</p>
+          <p id="byte-help" class="small quiet">
+            Switching views preserves the bytes. Use hex for CR, CRLF or embedded
+            zero bytes. Restore returns to the original span.
+          </p>
           <button id="preview" class="primary wide" disabled>
             Preview the rebuilt file →
           </button>
           <div id="result" hidden>
             <div class="heading">
-              <h3>Actual byte rewrites</h3>
+              <h3 id="rewrite-title" tabindex="-1">Actual byte rewrites</h3>
               <span id="delta" class="badge"></span>
             </div>
             <div id="rewrites"></div>
             <button id="download" class="primary wide" disabled>
               Download separate file ↓
             </button>
-            <p class="small quiet">
-              Structure fitting is not application acceptance. Check this file
-              with its original reader.
+            <button id="receipt" class="secondary wide" disabled aria-describedby="receipt-help">
+              Save rewrite receipt ↓
+            </button>
+            <p id="receipt-help" class="small quiet">
+              Keep the original and edited files. The receipt records both hashes,
+              span boundaries and field changes. Use the standalone editor’s
+              <code>replay</code> command to check the pair. Also open the copy
+              in its original application.
             </p>
           </div>
           <button id="export" class="secondary wide" disabled>

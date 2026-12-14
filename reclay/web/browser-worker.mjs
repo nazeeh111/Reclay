@@ -3,7 +3,7 @@ const PYODIDE_VERSION = "314.0.7";
 const RUNTIME_BASE = "https://cdn.jsdelivr.net/pyodide/v314.0.7/full/";
 const MAX_JSON = 12 * 1024 * 1024;
 const MAX_SOURCE = 1024 * 1024;
-const SOURCES = ["__init__.py", "engine.py", "standalone.py", "relocation.py", "browser_dispatch.py"];
+const SOURCES = ["__init__.py", "engine.py", "output.py", "standalone.py", "relocation.py", "browser_dispatch.py"];
 const ROUTES = new Set([
   "/api/health", "/health", "/api/infer", "/api/ensemble-identity", "/api/open-schema", "/api/validate-hypotheses", "/api/parse", "/api/edit", "/api/export",
   "/api/relocation/infer", "/api/relocation/inspect", "/api/relocation/resize", "/api/relocation/export",

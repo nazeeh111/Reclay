@@ -12,6 +12,7 @@ from reclay.relocation import (
     infer_relocation,
     inspect_relocation,
     resize_relocation,
+    replay_relocation,
     validate_relocation,
     export_relocation,
     RelocationError,
@@ -48,6 +49,56 @@ class RelocationTests(unittest.TestCase):
         cls.model = cls.learned["models"][0]
         cls.working = (EX / MANIFEST["working"]["name"]).read_bytes()
         cls.start, cls.end = MANIFEST["working"]["start"], MANIFEST["working"]["end"]
+
+    def test_replay_all_fixtures_and_refuse_changed_files_and_records(self):
+        for case in MANIFEST["heldout"]:
+            replacement = (EX / case["payload"]).read_bytes()
+            output, receipt = resize_relocation(self.working, self.model, self.start, self.end, replacement)
+            self.assertEqual(output, (EX / case["oracle"]).read_bytes())
+            raw = json.dumps(receipt).encode()
+            replay = replay_relocation(self.working, output, self.model, raw)
+            self.assertEqual(replay["status"], "verified-replay")
+            self.assertEqual(replay["sha256"], case["oracleSha256"])
+            changed = bytearray(output)
+            changed[self.start] ^= 1
+            with self.assertRaises(RelocationError):
+                replay_relocation(self.working, bytes(changed), self.model, raw)
+            original = bytearray(self.working)
+            original[self.start] ^= 1
+            with self.assertRaises(RelocationError):
+                replay_relocation(bytes(original), output, self.model, raw)
+            for edit in ({"modelId": "stale"}, {"receiptVersion": True}, {"changes": []},
+                         {"end": -1}, {"unchangedEnvelopeVerified": 1}, {"extra": "unexpected"}):
+                with self.assertRaises(RelocationError):
+                    replay_relocation(self.working, output, self.model, json.dumps({**receipt, **edit}).encode())
+            duplicate = b'{"receiptVersion":1,' + raw[1:]
+            with self.assertRaisesRegex(RelocationError, "Duplicate"):
+                replay_relocation(self.working, output, self.model, duplicate)
+
+    def test_portable_and_cli_replay_agree_on_the_downloaded_copy(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            original = EX / MANIFEST["working"]["name"]
+            payload = EX / MANIFEST["heldout"][0]["payload"]
+            copied, receipt = root / "copy.tif", root / "receipt.json"
+            editor = root / "editor.py"
+            model = root / "model.json"
+            editor.write_text(export_relocation(self.model), encoding="utf-8")
+            model.write_text(json.dumps(self.model), encoding="utf-8")
+            cmd = [sys.executable, "-I", editor, "rebuild", original, "--start", str(self.start),
+                   "--end", str(self.end), payload, copied]
+            built = subprocess.run(cmd, capture_output=True, check=True)
+            receipt.write_bytes(built.stdout)
+            common = [original, copied, receipt]
+            portable = [sys.executable, "-I", editor, "replay", *common]
+            cli = [sys.executable, "-m", "reclay", "replay-relocation", *common, "--schema", model]
+            expected = json.loads(subprocess.check_output(portable))
+            self.assertEqual(json.loads(subprocess.check_output(cli)), expected)
+            copied.write_bytes(copied.read_bytes()[:-1])
+            for command in (portable, cli):
+                refused = subprocess.run(command, capture_output=True)
+                self.assertEqual(refused.returncode, 2)
+                self.assertIn("error", json.loads(refused.stderr))
 
     def test_real_producer_fixture_hashes_and_marked_spans(self):
         self.assertEqual(MANIFEST["producer"]["tool"], "Pillow")
@@ -114,6 +165,10 @@ class RelocationTests(unittest.TestCase):
             model = learned["models"][0]
             self.assertTrue(any(f["region"] == "suffix" for f in model["fields"]))
             data = synthetic(35, True, endian)
+            empty = synthetic(0, True, endian)
+            self.assertEqual(inspect_relocation(empty, model, 16, 16)["minimumLength"], 0)
+            grown, _ = resize_relocation(empty, model, 16, 16, b"x" * 35)
+            self.assertEqual(grown, data)
             for n in (0, 1, 14, 70, 80002):
                 result, receipt = resize_relocation(data, model, 16, 51, b"x" * n)
                 self.assertEqual(result, synthetic(n, True, endian))

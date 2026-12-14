@@ -31,3 +31,14 @@ python scripts/generate_relocation_examples.py --out /tmp/reclay-new-relocation-
 ```
 
 The producer requires Pillow and an independent FFmpeg reader. `--native-only` explicitly records `independentFFmpeg:false` if that reader is unavailable; it never substitutes a claimed independent pass.
+
+
+## Replay and recovery checks
+
+Version 1 relocation receipts include the original span end and a common start, in addition to the edited end, padded end, both file identities, lengths and field rewrites. The model is separately validated. The installed CLI may also include a descriptive output name, which is excluded from the comparison and never opened by replay. Receipts and files are each limited to 1 MiB. The verifier requires the exact reconstructed output and canonical receipt including JSON types. Missing original data, a damaged copy, duplicate fields or a changed recorded field fail without producing another file.
+
+The browser preserves meaningful byte distinctions across a view change. A fatal UTF-8 decoder with [BOM handling disabled](https://encoding.spec.whatwg.org/#interface-textdecoder) keeps an initial marker. The separate terminator control owns at most one final zero. A carriage return, interior NUL or invalid UTF-8 stays in hex because a textarea cannot reliably represent every byte. [The HTML textarea specification](https://html.spec.whatwg.org/multipage/form-elements.html#the-textarea-element) describes newline normalization. A blocked view change keeps the prior bytes and valid preview.
+
+This workflow supports editing within observed families. [Kaitai Struct](https://kaitai.io/) provides specification-driven parsing and [ImHex](https://docs.werwolv.net/imhex/views/hex-editor) exposes manual byte editing. Reclay focuses on the relationships inferred from marked observations and on a replayable handoff. An independently produced target and a real decoder remain stronger checks of the intended format.
+
+Run `python3 -m unittest discover -s tests -v` for the four TIFF oracle comparisons, independent CLI and detached editor replay, failure injection and interrupted writes. On POSIX the publication tests limit each output to 64 bytes, prove that a failed command leaves no final file, then retry all three paths. The browser test in the Linux Python 3.14 job opens the installed editor and exercises the same synthetic TIFF, both encoding modes, downloads, replay and invalidation. Its seven-day `reclay-relocation` artifact covers 320, 390, 768 and 1440 pixels. These checks do not exercise every browser, the CDN runtime, assistive technology or physical storage failures.
