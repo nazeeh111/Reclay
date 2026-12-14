@@ -13,6 +13,10 @@ const encoder = new TextEncoder();
 function tell(message, error = false) {
   $("status").textContent = message;
   $("status").classList.toggle("error", error);
+  $("status").scrollTop = 0;
+  const active = document.activeElement;
+  if (active?.closest?.("main") && active.matches(":focus-visible"))
+    active.scrollIntoView({ block: "nearest" });
 }
 function bytesTo64(bytes) {
   let text = "";
