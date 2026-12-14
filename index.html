@@ -20,8 +20,13 @@
         <span class="live-dot" aria-hidden="true"></span
         ><span id="runtime">Browser workspace</span>
       </div>
-    </header><section class="browser-runtime" aria-label="Browser engine"><span id="browser-runtime-status" role="status" aria-live="polite">Files stay in this browser.</span><button id="browser-cancel" type="button" disabled>Cancel computation</button><small>First computation downloads a pinned Python runtime from jsDelivr. No files are uploaded. <a href="https://pyodide.org/" target="_blank" rel="noopener noreferrer">Powered by Pyodide</a>.</small></section>
-    <main>
+    </header><section class="browser-runtime" aria-label="Browser engine">
+      <span id="browser-runtime-status" role="status" aria-live="polite" tabindex="0">Files stay in this browser.</span>
+      <button id="browser-cancel" type="button" disabled>Cancel computation</button>
+    </section>
+    <main><p class="browser-note">The first calculation downloads
+      <a href="https://pyodide.org/" target="_blank" rel="noopener noreferrer">Pyodide</a>
+      from jsDelivr. Your files stay in this browser.</p>
       <section class="intro">
         <div>
           <p class="eyebrow">STRUCTURE, RECOVERED FROM EVIDENCE</p>

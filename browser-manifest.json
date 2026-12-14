@@ -5,13 +5,13 @@
   "files": [
     {
       "path": "index.html",
-      "bytes": 12807,
-      "sha256": "e94330ea33c6f99690ea813bc22a8da95611ea29300cf6b6d15ace1f703ca3a2"
+      "bytes": 12842,
+      "sha256": "a3d6fe35f5208f49016c979b4d5c19e98513354c49e1b711510e80bee1d87dab"
     },
     {
       "path": "relocation.html",
-      "bytes": 8713,
-      "sha256": "89e7a24878467738b0493192f6fb2d3ff291cd58b0c809e70b3c30d318bc01c7"
+      "bytes": 8748,
+      "sha256": "1600d43aba04c8f4957af3cc8eb5ce50fedf6d3a0f1fc75d789a8830f1815621"
     },
     {
       "path": "style.css",
@@ -20,8 +20,8 @@
     },
     {
       "path": "relocation.css",
-      "bytes": 8048,
-      "sha256": "54bd4022a7f4e40701dfbc4c57dce464cc0d17c8bb7d7000c48291be0dba0904"
+      "bytes": 8382,
+      "sha256": "a48632c8329b95b91c9fa041e0f3e78cf38b4b6bf167f1d7cd36c506cffbcccd"
     },
     {
       "path": "app.js",
@@ -30,8 +30,8 @@
     },
     {
       "path": "relocation.js",
-      "bytes": 18595,
-      "sha256": "d5427457645a299b7a66db03c67e5204bf8725312edaa739fca9d1e2c33ebdc9"
+      "bytes": 18783,
+      "sha256": "1f47f1e9a227251d91076ba5d1017ffd97c9c842b4b423aa6c9112fbe612a42e"
     },
     {
       "path": "browser-transport.js",
@@ -265,8 +265,8 @@
     },
     {
       "path": "browser-runtime.css",
-      "bytes": 546,
-      "sha256": "9763f7f962ff8e7dc2e1e67ded7acdcbbc27b545f355bf7fe8ee3e6b0cee89c3"
+      "bytes": 1216,
+      "sha256": "a588ae153d32aa01f10936d4b32f4eb1cf4b00f4cc91f65af3785767b8bf9099"
     }
   ]
 }
