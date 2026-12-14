@@ -29,3 +29,20 @@ jobs:
           /tmp/reclay-installed/bin/reclay --version
           /tmp/reclay-installed/bin/reclay infer reclay/examples/river.wav reclay/examples/riverbend.wav reclay/examples/skyline-observation.wav --out /tmp/inferred.reclay
           /tmp/reclay-installed/bin/python scripts/check_installed.py
+      - name: Exercise the installed relocation editor in Chrome
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.14'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --no-save --ignore-scripts playwright-core@1.65.0 axe-core@4.12.1
+          export RECLAY_CLI=/tmp/reclay-installed/bin/reclay
+          "$RECLAY_CLI" serve --port 4479 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:4479/ -o /dev/null
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" node tests/relocation.browser.cjs
+      - name: Retain the synthetic receipt screens
+        if: always() && matrix.os == 'ubuntu-latest' && matrix.python == '3.14'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reclay-relocation
+          path: work/screens/*.png
+          retention-days: 7

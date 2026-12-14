@@ -154,3 +154,25 @@ test('the newest file choice wins even if the first finishes earliest', async ()
   assert.equal(h.run('working.name'), 'fresh.bin');
   assert.equal(h.el('encoding').disabled, true);
 });
+
+test('the downloadable rewrite receipt follows the checked bytes through conversions and edits', () => {
+  const h = harness();
+  h.run(`
+    result.changes = {receiptVersion:1, originalEnd:6, start:2, end:3, changes:[]};
+    $('receipt').disabled = false;
+    download = (name, value, type) => { globalThis.captured = {name,value,type}; };
+  `);
+  h.el('encoding').value = 'hex';
+  h.el('encoding').onchange();
+  assert.equal(h.el('receipt').disabled, false);
+  h.el('receipt').onclick();
+  assert.equal(h.context.captured.name, 'relocation-receipt.json');
+  assert.equal(h.context.captured.type, 'application/json');
+  assert.equal(JSON.parse(h.context.captured.value).originalEnd, 6);
+  h.context.captured = null;
+  h.el('payload').oninput();
+  h.el('receipt').onclick();
+  assert.equal(h.context.captured, null);
+  assert.equal(h.el('receipt').disabled, true);
+  assert.equal(h.el('download').disabled, true);
+});

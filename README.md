@@ -13,7 +13,7 @@ The learner works from bytes and supplied matching spans, without a format speci
   <img src="docs/presentation/byte-connections.png" alt="Actual Reclay edit: a synthetic TIFF title shrinks from 48 to 16 bytes; count at 74 and addresses at 90 and 138 change, while independently decoded pixels and private metadata remain exact." width="100%">
 </picture>
 
-**Three integer rewrites. One intact image.** This current-source example turns a 1,008-byte file into 976 bytes, then exports an ordinary Python editor that reproduces the independent oracle in a fresh directory. [Inspect the exact bytes, executable example and decoder checks](docs/presentation/README.md).
+**Three integer rewrites. One intact image.** This recorded example turns a 1,008-byte file into 976 bytes, then exports an ordinary Python editor that reproduces the independent oracle in a fresh directory. [Inspect the exact bytes, executable example and decoder checks](docs/presentation/README.md).
 
 <details>
 <summary>Earlier browser laboratory capture</summary>
@@ -60,11 +60,23 @@ In this checkout, inspect a span and try `ef bb bf 41 42 00` in the replacement 
 
 Try `41 0d 0a 42`. Both studios keep this in hex because [an HTML text area normalizes line endings](https://html.spec.whatwg.org/multipage/form-elements.html#the-textarea-element). Invalid UTF-8 and interior zero bytes stay in hex too. In the pointer studio, **Restore current span** recovers the original bytes. When a file read is pending, editing the draft takes priority over the delayed result.
 
+### Reopen a checked rewrite
+
+Use the current checkout for the new replay commands. After **Preview the rebuilt file**, save the separate file, **Save rewrite receipt** and **Take the standalone editor**. Keep the original file too. Switching hex and UTF-8 views preserves the receipt. Editing any byte disables both downloads until the next successful preview.
+
+Run this against the TIFF example from the checkout, using the paths to the files you saved.
+
+```sh
+python3 relocation-editor.py replay reclay/examples/relocation/working.tif working-edited.tif relocation-receipt.json
+```
+
+A matching pair returns `verified-replay` with both SHA-256 digests. Replay takes the replacement bytes from the edited span, rebuilds the file from its original and compares every byte and recorded field. The receipt carries sizes, hashes, the model identity and field changes. It omits the original payload and file names in the browser. Treat these records as potentially identifying. Verification confirms consistency under a supplied model. An unsigned record cannot authenticate the producer or establish that another application will accept the edit.
+
 ## Run locally
 
 Python 3.10 or later, no runtime dependencies:
 
-Download the [Python wheel](https://github.com/nazeeh111/Reclay/releases/download/v0.3.0/reclay-0.3.0-py3-none-any.whl) from the [v0.3.0 release](https://github.com/nazeeh111/Reclay/releases/tag/v0.3.0). From the directory where you saved it, run:
+Run `python3 -m reclay serve` from a current checkout for the new editor and receipt support. For the earlier release without replay, download the [Python wheel](https://github.com/nazeeh111/Reclay/releases/download/v0.3.0/reclay-0.3.0-py3-none-any.whl) from the [v0.3.0 release](https://github.com/nazeeh111/Reclay/releases/tag/v0.3.0). From the directory where you saved it, run:
 
 ```sh
 python3 -m pip install ./reclay-0.3.0-py3-none-any.whl
@@ -94,7 +106,7 @@ Encrypted/compressed payload semantics, arbitrary pointer graphs beyond the mark
 
 There is no universal format recovery or automatic repair of arbitrary corruption. Contradictory observations, damaged checksums, excessive sizes and unsupported structures are rejected. Boundary experiments matter: short even-length samples cannot distinguish every padding or integer-width rule.
 
-The included files were generated for this project by FFmpeg, using deterministic synthetic signals and images. `reclay/examples/manifest.json` records the producer, commands, hashes and held-out identities. No third-party source is embedded in the runtime. Original product code is MIT licensed.
+FFmpeg generated the synthetic block examples and Pillow generated the marked-span TIFF examples. `reclay/examples/manifest.json` records the producer, commands, hashes and held-out identities. No third-party source is embedded in the runtime. Original product code is MIT licensed.
 
 ## Validate hypotheses on holdouts
 
@@ -129,6 +141,24 @@ their origin, rerun prior checks or establish completeness or uniqueness. Keep
 the separate validation record when saving the selected schema.
 
 ## Terminal workflow
+
+Reproduce the 48-byte to 16-byte TIFF title change from a checkout with a fresh output directory. The last command compares the result to the independent producer's file.
+
+```sh
+mkdir replay-demo
+samples=reclay/examples/relocation
+python3 -m reclay infer-relocation "$samples/observations.json" --out replay-demo/learned.json
+python3 -m reclay export-relocation --schema replay-demo/learned.json --out replay-demo/editor.py
+python3 replay-demo/editor.py rebuild "$samples/working.tif" --start 146 --end 194 "$samples/replacement-0.bin" replay-demo/copy.tif > replay-demo/receipt.json
+python3 -m reclay replay-relocation "$samples/working.tif" replay-demo/copy.tif replay-demo/receipt.json --schema replay-demo/learned.json
+cmp replay-demo/copy.tif "$samples/oracle-0.tif"
+```
+
+The standalone editor's `replay` command checks the same inputs without the package. Earlier receipts lack the original span end. Regenerate a preview with the original model and working file to get a versioned receipt. Keep old records separately.
+
+Reclay and its generated editors flush their output to a private sibling file and publish it with an exclusive [hard link](https://docs.python.org/3/library/os.html#os.link). Existing destinations are never replaced. If a disk write fails, retry the same destination after resolving the cause. Use a filesystem that supports hard links. Shell redirection of stdout is separate, so choose a fresh name for captured receipts as well. An interrupted process can leave a temporary sibling. A cleanup warning identifies its path and whether output was published.
+
+For tagged binary blocks, try these commands.
 
 ```sh
 reclay infer sample-a.bin sample-b.bin sample-c.bin --out learned.reclay

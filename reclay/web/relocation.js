@@ -66,6 +66,7 @@ function invalidatePreview() {
   result = null;
   $("result").hidden = true;
   $("download").disabled = true;
+  $("receipt").disabled = true;
 }
 function invalidateDocument() {
   invalidatePreview();
@@ -436,11 +437,13 @@ $("preview").onclick = safe(async () => {
   result = { bytes: from64(answer.data), changes: answer.changes };
   $("result").hidden = false;
   $("download").disabled = false;
+  $("receipt").disabled = false;
   const changes = answer.changes;
   $("delta").textContent =
     working.bytes.length + " → " + result.bytes.length + " bytes";
   $("rewrites").replaceChildren();
-  for (const c of changes.changes || [])
+  const rewrites = changes.changes.filter(c => c.site !== c.newSite || c.before !== c.after);
+  for (const c of rewrites)
     $("rewrites").append(
       node(
         "div",
@@ -456,15 +459,20 @@ $("preview").onclick = safe(async () => {
         "rewrite",
       ),
     );
-  if (!(changes.changes || []).length)
+  if (!rewrites.length)
     $("rewrites").append(node("p", "No integer rewrites required."));
+  if (document.activeElement === $("preview")) $("rewrite-title").focus();
   tell(
-    "Preview ready. Original untouched; verify the download in an independent reader.",
+    "Preview ready. Download a copy and its receipt, then check the file in an independent reader.",
   );
 });
 $("download").onclick = () => {
   if (result)
     download(working.name.replace(/(\.[^.]*)?$/, "-edited$1"), result.bytes);
+};
+$("receipt").onclick = () => {
+  if (result)
+    download("relocation-receipt.json", JSON.stringify(result.changes, null, 2) + "\n", "application/json");
 };
 $("save-model").onclick = () => {
   if (model)
@@ -481,7 +489,7 @@ $("export").onclick = safe(async () => {
   if (rev !== revision) return;
   download(answer.filename, answer.source, "text/x-python");
   tell(
-    "Standalone editor downloaded. Run its --help for bounded inspect and rebuild commands.",
+    "Standalone editor downloaded. Run its --help for inspect, rebuild and replay commands.",
   );
 });
 importFiles("model-upload", async ([file], current) => {

@@ -155,16 +155,21 @@
           </button>
           <div id="result" hidden>
             <div class="heading">
-              <h3>Actual byte rewrites</h3>
+              <h3 id="rewrite-title" tabindex="-1">Actual byte rewrites</h3>
               <span id="delta" class="badge"></span>
             </div>
             <div id="rewrites"></div>
             <button id="download" class="primary wide" disabled>
               Download separate file ↓
             </button>
-            <p class="small quiet">
-              Structure fitting is not application acceptance. Check this file
-              with its original reader.
+            <button id="receipt" class="secondary wide" disabled aria-describedby="receipt-help">
+              Save rewrite receipt ↓
+            </button>
+            <p id="receipt-help" class="small quiet">
+              Keep the original and edited files. The receipt records both hashes,
+              span boundaries and field changes. Use the standalone editor’s
+              <code>replay</code> command to check the pair. Also open the copy
+              in its original application.
             </p>
           </div>
           <button id="export" class="secondary wide" disabled>

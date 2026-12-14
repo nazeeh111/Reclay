@@ -4,10 +4,12 @@ import argparse, json, pathlib, sys
 from . import __version__
 from .engine import infer, parse, rebuild, ReclayError, validate_hypotheses, ensemble_sha256
 from .standalone import export_standalone
+from .output import save
 from .relocation import (
     infer_relocation,
     inspect_relocation,
     resize_relocation,
+    replay_relocation,
     export_relocation,
 )
 
@@ -21,18 +23,6 @@ def read(path, max_bytes=1_048_576):
     if len(data) > max_bytes:
         raise ValueError("File exceeds the input size limit")
     return data
-
-
-def save(path, data):
-    p = pathlib.Path(path)
-    # Create exclusively: a failed command never replaces an existing file.
-    with p.open("xb") as f:
-        try:
-            f.write(data)
-        except BaseException:
-            f.close()
-            p.unlink()
-            raise
 
 
 def choose(path, model_id=None):
@@ -112,6 +102,12 @@ def main(argv=None):
             q.add_argument("--out", required=True)
         if action == "relocate":
             q.add_argument("--payload", required=True)
+    q = sp.add_parser("replay-relocation", help="Recompute a marked-span rewrite and verify both files")
+    q.add_argument("file", help="Original working file")
+    q.add_argument("edited", help="Edited copy")
+    q.add_argument("receipt", help="JSON from the browser or relocate command")
+    q.add_argument("--schema", required=True)
+    q.add_argument("--model")
     q = sp.add_parser("serve")
     q.add_argument("--port", type=int, default=0)
     a = p.parse_args(argv)
@@ -173,6 +169,10 @@ def main(argv=None):
             serve(a.port)
             return 0
         model = choose(a.schema, a.model)
+        if a.command == "replay-relocation":
+            result = replay_relocation(read(a.file), read(a.edited), model, read(a.receipt))
+            print(json.dumps(result))
+            return 0
         if a.command == "export-relocation":
             save(a.out, export_relocation(model).encode())
             print(json.dumps({"editor": a.out}))

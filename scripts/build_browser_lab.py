@@ -78,6 +78,7 @@ def build(destination):
         "__init__.py",
         "engine.py",
         "standalone.py",
+        "output.py",
         "relocation.py",
         "browser_dispatch.py",
     ]:
