@@ -54,6 +54,9 @@ class BrowserBuild(unittest.TestCase):
                 self.assertNotIn('href="/"', html)
                 self.assertIn("wasm-unsafe-eval", html)
                 self.assertIn("Cancel computation", html)
+                self.assertLess(html.index('id="browser-cancel"'), html.index("<main>"))
+                self.assertGreater(html.index('class="browser-note"'), html.index("<main>"))
+                self.assertIn("from jsDelivr", html)
             self.assertEqual(
                 (out / "examples/relocation/working.tif").read_bytes(),
                 (ROOT / "reclay/examples/relocation/working.tif").read_bytes(),

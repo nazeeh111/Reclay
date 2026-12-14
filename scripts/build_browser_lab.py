@@ -28,7 +28,13 @@ def build(destination):
             }
         )
 
-    banner = """<section class="browser-runtime" aria-label="Browser engine"><span id="browser-runtime-status" role="status" aria-live="polite">Files stay in this browser.</span><button id="browser-cancel" type="button" disabled>Cancel computation</button><small>First computation downloads a pinned Python runtime from jsDelivr. No files are uploaded. <a href="https://pyodide.org/" target="_blank" rel="noopener noreferrer">Powered by Pyodide</a>.</small></section>"""
+    banner = """<section class="browser-runtime" aria-label="Browser engine">
+      <span id="browser-runtime-status" role="status" aria-live="polite" tabindex="0">Files stay in this browser.</span>
+      <button id="browser-cancel" type="button" disabled>Cancel computation</button>
+    </section>"""
+    note = """<p class="browser-note">The first calculation downloads
+      <a href="https://pyodide.org/" target="_blank" rel="noopener noreferrer">Pyodide</a>
+      from jsDelivr. Your files stay in this browser.</p>"""
     csp = """<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' blob: data:; worker-src 'self'; object-src 'none'; base-uri 'self'">"""
     for name in ["index.html", "relocation.html"]:
         html = (ROOT / "reclay/web" / name).read_text()
@@ -60,6 +66,7 @@ def build(destination):
             html = html.replace('"/' + filename + '"', '"./' + filename + '"')
         html = html.replace('href="/"', 'href="./index.html"')
         html = html.replace("</header>", "</header>" + banner, 1)
+        html = html.replace("<main>", "<main>" + note, 1)
         html = html.replace(
             "Your files stay on this machine.", "Your files stay in this browser."
         )
@@ -98,10 +105,7 @@ def build(destination):
         "README.txt",
         b"""Reclay browser laboratory\n\nServe this directory using an ordinary HTTP server, or deploy its contents as static HTTPS files. Opening file:// directly is unsupported. Both studios execute the shipped Python engine in a module Web Worker using pinned Pyodide314.0.7. First use requires internet access to jsDelivr for the Python runtime; there is no offline-first guarantee. Specimen bytes and inferred models stay in the browser and are never submitted to a computation server. Only packaged examples, source and runtime resources are fetched. Cancel terminates the worker, and a subsequent operation creates a fresh instance. Standalone Python editors exported by either studio need no Reclay installation.\n\nKnown supported model families and original validation: https://github.com/nazeeh111/Reclay . Model hashes and source hashes establish integrity identities, not authenticity, semantic completeness or universal safety.\n""",
     )
-    put(
-        "browser-runtime.css",
-        b""".browser-runtime{max-width:1468px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:#e2e8dc;border-bottom:1px solid #c7cdbf;font:12px/1.5 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif}.browser-runtime button{padding:7px 12px;border:1px solid #b1bead;border-radius:4px;background:#f5f7ef;color:#344e3b;font:inherit;cursor:pointer}.browser-runtime button:disabled{opacity:.45;cursor:default}.browser-runtime small{flex-basis:100%;font-size:10px;color:#536253}.browser-runtime a{color:inherit}""",
-    )
+    put("browser-runtime.css", (ROOT / "scripts/browser-runtime.css").read_bytes())
     # Stylesheet is source-bearing and loaded in both transformed documents.
     for name in ["index.html", "relocation.html"]:
         path = destination / name

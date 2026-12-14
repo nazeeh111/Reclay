@@ -39,6 +39,15 @@ jobs:
           trap 'kill "$server"' EXIT
           curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:4479/ -o /dev/null
           NODE_PATH="$RUNNER_TEMP/browser/node_modules" node tests/relocation.browser.cjs
+      - name: Exercise generated browser lab feedback at phone and desktop widths
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.14'
+        run: |
+          python scripts/build_browser_lab.py --out "$RUNNER_TEMP/lab"
+          python -m http.server 4486 --bind 127.0.0.1 --directory "$RUNNER_TEMP/lab" &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:4486/relocation.html -o /dev/null
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" node tests/browser-layout.cjs
       - name: Retain the synthetic receipt screens
         if: always() && matrix.os == 'ubuntu-latest' && matrix.python == '3.14'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

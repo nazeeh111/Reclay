@@ -46,6 +46,7 @@ main {
   flex: 1;
   overflow: auto;
   scrollbar-gutter: stable;
+  scroll-padding-block: 12px;
 }
 a {
   color: var(--ink);
@@ -363,9 +364,8 @@ pre {
 }
 #status {
   flex: 0 0 auto;
-  height: 4rem;
-  min-height: 4rem;
-  max-height: 25dvh;
+  min-height: min(3rem, 28dvh);
+  max-height: 28dvh;
   overflow: auto;
   overflow-wrap: anywhere;
   margin: 0;
@@ -374,6 +374,10 @@ pre {
   padding: 9px max(16px, calc((100vw - 1468px) / 2));
   background: var(--white);
   font-size: 14px;
+}
+#status:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: -4px;
 }
 #status.error {
   border-color: #a4482e;
@@ -459,6 +463,11 @@ footer {
 #receipt { margin-top: 8px; }
 @media (max-width: 650px) {
   header, .heading, .draft { flex-wrap: wrap; gap: 8px; }
+  header { padding: 5px 16px; }
+  header a { display: inline-flex; align-items: center; min-height: 38px; }
+  .brand { font-size: 25px; }
+  .brand span { display: none; }
+  #status { padding-block: 8px; line-height: 1.4; }
   .panel { overflow-wrap: anywhere; }
   .spans label { min-width: 80px; }
   .spans input, textarea { font-size: 16px; }

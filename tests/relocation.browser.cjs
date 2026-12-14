@@ -12,7 +12,7 @@ async function download(page, id) {
 }
 
 async function check(browser, width) {
-  const page = await browser.newPage({viewport: {width, height: 960}, reducedMotion:'reduce'});
+  const page = await browser.newPage({viewport: {width, height: width===320 ? 720 : 960}, reducedMotion:'reduce'});
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   const first = await page.goto('http://127.0.0.1:4479/relocation.html');
@@ -28,6 +28,11 @@ async function check(browser, width) {
   await el('preview').press('Enter');
   await page.locator('#rewrite-title:focus').waitFor();
   assert.equal(await el('delta').textContent(), '1008 → 976 bytes');
+  assert(await el('status').evaluate(node=>node.scrollHeight<=node.clientHeight+1));
+  assert(await el('rewrite-title').evaluate(node=>{
+    const box=node.getBoundingClientRect(), main=node.closest('main').getBoundingClientRect();
+    return box.top>=main.top && box.bottom<=main.bottom;
+  }));
   assert.equal(await page.locator('.rewrite').count(), 3);
   await el('encoding').selectOption('text');
   assert.equal(await el('payload').inputValue(), 'Afterlife short');
